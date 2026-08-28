@@ -1,0 +1,323 @@
+/* ══════════════════════════════════════════════════════════════
+   브리핑탭 2026 리디자인 레이어 (2026-08-27, v2 재작업)
+   board2-briefing.css 뒤에 로드되는 오버라이드 레이어.
+
+   v1에서 v2로 바뀐 핵심 이유:
+   내부 셀/행 배경을 바깥 패널과 "거의 같은 색 + blur"로 만들었더니,
+   뒤에 블러로 흐릿하게 만들 만한 복잡한 무늬가 없어서(밋밋한 그라디언트뿐)
+   실제로는 색 차이가 거의 안 보였다. backdrop-filter는 "뒤에 비치는 내용이
+   복잡할 때"만 효과가 보이는데, 여기 배경은 단색에 가까운 그라디언트라
+   블러를 걸어도 시각적으로 달라지는 게 없었던 것.
+   → 이번엔 blur에 의존하지 않고, 흰색에 가깝게 밝은 배경 + 진짜 box-shadow
+   + 뚜렷한 테두리로 "떠 있는 카드" 대비를 만든다. 이 방식은 스크린샷에서도
+   확실히 보인다.
+   ══════════════════════════════════════════════════════════════ */
+
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css');
+
+.b2w2-wrap {
+  --b2w-font: 'Pretendard Variable', Pretendard, 'Noto Sans KR', -apple-system, sans-serif;
+  --b2w-font-serif: 'Noto Serif KR', serif;
+  font-family: var(--b2w-font);
+
+  --b2w-ease: cubic-bezier(.16,1,.3,1);
+
+  /* 진짜 눈에 보이는 그림자 (blur 의존 X) */
+  --b2w-shadow-1: 0 1px 3px rgba(15,23,42,.10), 0 1px 2px rgba(15,23,42,.06);
+  --b2w-shadow-2: 0 8px 20px -6px rgba(15,23,42,.18), 0 2px 6px rgba(15,23,42,.08);
+  --b2w-shadow-3: 0 20px 40px -12px rgba(15,23,42,.30), 0 6px 14px rgba(15,23,42,.12);
+
+  /* 바깥 패널(히어로/그리드/차트박스) 배경 — 톤 있는 그라디언트 */
+  --b2w-panel-gradient: linear-gradient(155deg,
+    color-mix(in srgb, var(--b2w-accent) 8%, var(--b2w-paper-alt)) 0%,
+    color-mix(in srgb, var(--b2w-accent) 14%, var(--b2w-paper-alt)) 55%,
+    color-mix(in srgb, var(--b2w-accent2) 18%, var(--b2w-paper-warm)) 100%);
+  --b2w-panel-border: color-mix(in srgb, var(--b2w-accent) 16%, var(--b2w-rule));
+
+  /* 안쪽 카드/행(KPI 카드, 종족별 셀, 매치업 줄 등) — 패널보다 훨씬 밝고
+     또렷한 테두리 + 그림자로, 패널 위에 "얹혀있는" 게 확실히 보이게 한다 */
+  --b2w-inner-bg: color-mix(in srgb, #ffffff 90%, var(--b2w-accent) 10%);
+  --b2w-inner-border: color-mix(in srgb, var(--b2w-accent) 20%, #cbd5e1);
+
+  --b2w-r: 12px;
+  --b2w-r-lg: 22px;
+  position: relative;
+}
+/* ui-fix-empty-classes.css의 "#b2-content .b2w2-wrap{--b2w-r:8px...}"가
+   ID 선택자라 위 규칙보다 항상 이겨서 모서리가 계속 좁게 나오던 문제 — 같은
+   특이도로 맞춰서 이 레이어의 값이 최종적으로 적용되게 한다. */
+#b2-content .b2w2-wrap {
+  --b2w-r: 12px;
+  --b2w-r-lg: 22px;
+}
+:is(body.dark,html.dark) .b2w2-wrap {
+  --b2w-shadow-1: 0 1px 3px rgba(0,0,0,.35);
+  --b2w-shadow-2: 0 10px 24px -8px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.3);
+  --b2w-shadow-3: 0 26px 50px -14px rgba(0,0,0,.65);
+  --b2w-panel-gradient: linear-gradient(155deg,
+    color-mix(in srgb, var(--b2w-accent) 16%, var(--b2w-paper-alt)) 0%,
+    color-mix(in srgb, var(--b2w-accent2) 20%, var(--b2w-paper-alt)) 100%);
+  --b2w-panel-border: color-mix(in srgb, var(--b2w-accent) 26%, transparent);
+  --b2w-inner-bg: color-mix(in srgb, var(--b2w-paper-alt) 70%, #fff 6%);
+  --b2w-inner-border: color-mix(in srgb, var(--b2w-accent) 28%, transparent);
+}
+
+/* 진입 모션 (reduced-motion이면 비활성) */
+@keyframes b2wRise { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: translateY(0) } }
+@media (prefers-reduced-motion: no-preference) {
+  .b2w2-hero, .b2w2-kpi-grid, .b2w2-hdr, .b2w2-modebar { animation: b2wRise .5s var(--b2w-ease) both }
+  .b2w2-kpi-grid { animation-delay: .04s }
+  .b2w2-hdr { animation-delay: .08s }
+  .b2w2-modebar { animation-delay: .12s }
+}
+
+/* ── 1. Masthead ── */
+.b2w2-masthead { border-bottom: none; position: relative; padding-bottom: 12px; }
+.b2w2-masthead::before {
+  content: '';
+  position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+  background: linear-gradient(90deg, var(--b2w-rule-hard), transparent 75%);
+}
+.b2w2-masthead-brand {
+  background: var(--b2w-inner-bg);
+  border-color: var(--b2w-inner-border);
+  box-shadow: var(--b2w-shadow-1);
+}
+
+/* ── 2. Hero ── */
+.b2w2-hero {
+  background: var(--b2w-panel-gradient);
+  border: 1px solid var(--b2w-panel-border);
+  border-radius: var(--b2w-r-lg);
+  box-shadow: var(--b2w-shadow-2);
+  overflow: hidden;
+}
+.b2w2-hero::after {
+  content: '';
+  position: absolute; inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 55%, transparent);
+  pointer-events: none;
+}
+/* 라벨 3중 반복 정리 — "브리핑" 서브탭(바로 위) → 영문 킥커 → 한글 타이틀로
+   세 번 반복되던 것 중, 정보가 겹치는 영문 킥커는 숨긴다. */
+.b2w2-hero-kicker { display: none; }
+.b2w2-hero-title {
+  margin-top: 2px;
+  font-family: var(--b2w-font-serif);
+  font-size: clamp(28px, 3.6vw, 40px);
+  font-weight: 900;
+  letter-spacing: -.03em;
+}
+.b2w2-hero-meta {
+  background: linear-gradient(155deg, var(--b2w-inner-bg) 0%, color-mix(in srgb, var(--b2w-accent) 16%, var(--b2w-inner-bg)) 100%);
+  border: 1px solid var(--b2w-inner-border);
+  box-shadow: var(--b2w-shadow-1);
+  border-radius: var(--b2w-r);
+}
+.b2w2-hero { margin-bottom: 18px; }
+
+/* ── 3. KPI 그리드: 벤토 레이아웃 ── */
+.b2w2-kpi-grid {
+  background: var(--b2w-panel-gradient);
+  border: 1px solid var(--b2w-panel-border);
+  border-radius: var(--b2w-r-lg);
+  box-shadow: var(--b2w-shadow-1);
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0,1fr));
+  gap: 12px;
+}
+.b2w2-kpi-card {
+  grid-column: span 2;
+  border-radius: var(--b2w-r);
+  background: linear-gradient(160deg, var(--b2w-inner-bg) 0%, color-mix(in srgb, var(--kpi-accent, var(--b2w-accent)) 18%, var(--b2w-inner-bg)) 100%);
+  border: 1px solid var(--b2w-inner-border);
+  box-shadow: var(--b2w-shadow-1);
+  transition: transform .22s var(--b2w-ease), box-shadow .22s var(--b2w-ease), border-color .22s var(--b2w-ease);
+}
+.b2w2-kpi-card:nth-child(3) { grid-column: span 4; padding-top: 14px; } /* 리더 카드: 2칸 더 넓게 */
+.b2w2-kpi-card::before { width: 3px; border-radius: 3px; box-shadow: 0 0 10px var(--kpi-accent, var(--b2w-accent)); }
+.b2w2-kpi-card:hover { transform: translateY(-3px); box-shadow: var(--b2w-shadow-2); border-color: color-mix(in srgb, var(--kpi-accent, var(--b2w-accent)) 45%, var(--b2w-rule)); }
+.b2w2-kpi-value { font-size: 30px; letter-spacing: -.04em; font-variation-settings: 'wght' 800; }
+.b2w2-kpi-card:nth-child(3) .b2w2-kpi-value { font-size: clamp(20px, 1.6vw, 26px); }
+@media (max-width: 900px) {
+  .b2w2-kpi-grid { grid-template-columns: repeat(6, minmax(0,1fr)); }
+  .b2w2-kpi-card { grid-column: span 3; }
+  .b2w2-kpi-card:nth-child(3) { grid-column: span 6; }
+}
+
+/* ── 4. 컨트롤 헤더 / 필터 / 버튼 ── */
+.b2w2-hdr, .b2w2-filtergroup {
+  background: var(--b2w-inner-bg);
+  border-color: var(--b2w-inner-border);
+}
+.b2w2-hdr { border-radius: 999px; box-shadow: var(--b2w-shadow-1); }
+.b2w2-filtergroup { border-radius: 999px; }
+.b2w2-din, .b2w2-datebtn, .b2w2-sel { border-radius: 999px; }
+.b2w2-din { font-weight: 700; color: var(--b2w-ink); }
+.b2w2-din::-webkit-calendar-picker-indicator {
+  filter: var(--b2w-date-icon-filter, none);
+  opacity: .7;
+  border-radius: 4px;
+  transition: opacity .14s ease, background .14s ease;
+}
+.b2w2-din:hover::-webkit-calendar-picker-indicator,
+.b2w2-din:focus::-webkit-calendar-picker-indicator {
+  opacity: 1;
+  background: var(--b2w-accent-soft);
+}
+:is(body.dark,html.dark) .b2w2-wrap { --b2w-date-icon-filter: invert(1) brightness(1.6); }
+
+.b2w2-btn {
+  border-radius: 999px;
+  background: linear-gradient(155deg,
+    color-mix(in srgb, var(--b2w-accent) 88%, #fff 12%) 0%,
+    var(--b2w-accent) 55%,
+    var(--b2w-accent-strong) 100%);
+  box-shadow: var(--b2w-shadow-1), inset 0 1px 0 color-mix(in srgb, #fff 35%, transparent);
+  transition: transform .16s var(--b2w-ease), box-shadow .16s var(--b2w-ease), background .16s ease;
+}
+.b2w2-btn:hover { transform: translateY(-2px); box-shadow: var(--b2w-shadow-2); }
+.b2w2-btn:active { transform: translateY(0) scale(.97); }
+.b2w2-ghostbtn { border-radius: 999px; background: var(--b2w-inner-bg); }
+.b2w2-savebtn {
+  border-radius: 999px;
+  border-left: 1px solid var(--b2w-inner-border);
+  background: linear-gradient(155deg,
+    color-mix(in srgb, var(--b2w-accent-strong) 85%, #fff 15%) 0%,
+    var(--b2w-accent-strong) 60%,
+    color-mix(in srgb, var(--b2w-accent-strong) 85%, #000 15%) 100%);
+}
+
+/* ── 5. 모드 카드 ── */
+.b2w2-modecard {
+  border-radius: var(--b2w-r-lg);
+  background: var(--b2w-inner-bg);
+  border: 1px solid var(--b2w-inner-border);
+  box-shadow: var(--b2w-shadow-1);
+  transition: transform .2s var(--b2w-ease), box-shadow .2s var(--b2w-ease), border-color .2s var(--b2w-ease), background .2s var(--b2w-ease);
+}
+.b2w2-modecard:hover { transform: translateY(-3px); box-shadow: var(--b2w-shadow-2); }
+.b2w2-modecard.is-active {
+  border-color: color-mix(in srgb, var(--b2w-accent) 65%, var(--b2w-rule));
+  background: linear-gradient(155deg,
+    color-mix(in srgb, var(--b2w-accent) 16%, var(--b2w-inner-bg)) 0%,
+    color-mix(in srgb, var(--b2w-accent2) 18%, var(--b2w-inner-bg)) 100%);
+  box-shadow: var(--b2w-shadow-2), 0 0 0 2.5px color-mix(in srgb, var(--b2w-accent) 18%, transparent);
+}
+.b2w2-modetitle { font-family: var(--b2w-font-serif); }
+.b2w2-preset { border-radius: 999px; transition: all .16s var(--b2w-ease); }
+.b2w2-preset:hover { transform: translateY(-1px); }
+
+/* ── 6. 접근성 ── */
+@media (prefers-reduced-motion: reduce) {
+  .b2w2-wrap * { animation: none !important; transition: none !important; }
+}
+
+/* ── 7. 하이라이트 카드군(종합 승패 개요·대학 활동량·MVP 등) ── */
+.b2w2-highlight-card, .b2w2-lead-card {
+  background: var(--b2w-panel-gradient);
+  border: 1px solid var(--b2w-panel-border);
+  border-radius: var(--b2w-r-lg);
+  box-shadow: var(--b2w-shadow-1);
+  transition: transform .2s var(--b2w-ease), box-shadow .2s var(--b2w-ease), border-color .2s var(--b2w-ease);
+}
+.b2w2-highlight-card:hover {
+  box-shadow: var(--b2w-shadow-2);
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--hc-top, var(--b2w-accent)) 45%, var(--b2w-panel-border));
+}
+.b2w2-lead-card:hover, .b2w2-highlight-card.is-feature:hover { box-shadow: var(--b2w-shadow-3); }
+
+/* 종족별 참여비율/승패 미니 셀 — 패널보다 밝은 카드로 확실히 대비 */
+.b2w2-racetable-cell {
+  /* (2026-08-27) 종족색이 너무 진하다는 피드백으로 혼합 비율 16% → 7%로 완화 */
+  background: linear-gradient(160deg, var(--b2w-inner-bg) 0%, color-mix(in srgb, var(--cell-c, var(--b2w-accent)) 7%, var(--b2w-inner-bg)) 100%);
+  border: 1px solid var(--b2w-inner-border);
+  box-shadow: var(--b2w-shadow-1);
+  transition: transform .16s var(--b2w-ease), border-color .16s var(--b2w-ease);
+}
+.b2w2-racetable-cell:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--b2w-accent) 40%, var(--b2w-inner-border)); }
+
+/* 노트 행 / 칩 */
+.b2w2-note-row {
+  background: var(--b2w-inner-bg);
+  border-color: var(--b2w-inner-border);
+  border-radius: 999px;
+  box-shadow: var(--b2w-shadow-1);
+}
+
+/* 종족전 상대 승패 매치업 행 */
+.b2w2-matchup-row {
+  /* (2026-08-27) 종족전 매치업 행도 racetable-cell과 같은 이유로 14% → 6%로 완화 */
+  background: linear-gradient(160deg, var(--b2w-inner-bg) 0%, color-mix(in srgb, var(--m-color, var(--b2w-accent)) 6%, var(--b2w-inner-bg)) 100%);
+  border: 1px solid var(--b2w-inner-border);
+  box-shadow: var(--b2w-shadow-1);
+  transition: transform .16s var(--b2w-ease), border-color .16s var(--b2w-ease);
+}
+.b2w2-matchup-row:hover { transform: translateX(2px); }
+.b2w2-matchup-track { background: var(--b2w-rule-soft); }
+.b2w2-matchup-fill { box-shadow: 0 0 8px var(--m-color, transparent); }
+
+/* ── 8. 나머지 카드군: 대학별 전적 현황·종족전 메타 박스,
+   종족별 상대 전적 테이블, 대학별 카드, 선수 테이블 ── */
+.b2w2-chart-box {
+  background: var(--b2w-panel-gradient);
+  border: 1px solid var(--b2w-panel-border);
+  border-radius: var(--b2w-r-lg);
+  box-shadow: var(--b2w-shadow-1);
+}
+
+.b2w2-race-row {
+  background: linear-gradient(160deg, var(--b2w-inner-bg) 0%, color-mix(in srgb, var(--race-c, var(--b2w-accent)) 6%, var(--b2w-inner-bg)) 100%);
+  border: 1px solid var(--b2w-inner-border);
+  box-shadow: var(--b2w-shadow-1);
+  transition: transform .16s var(--b2w-ease), border-color .16s var(--b2w-ease);
+}
+.b2w2-race-row:hover { transform: translateY(-1px); box-shadow: var(--b2w-shadow-2); }
+
+.b2w2-rank-row {
+  background: linear-gradient(160deg, var(--b2w-inner-bg) 0%, color-mix(in srgb, var(--rank-c, var(--b2w-accent)) 12%, var(--b2w-inner-bg)) 100%);
+  border-color: var(--b2w-inner-border);
+  box-shadow: var(--b2w-shadow-1);
+  transition: transform .16s var(--b2w-ease), box-shadow .16s var(--b2w-ease);
+}
+.b2w2-rank-row:hover { box-shadow: var(--b2w-shadow-2); transform: translateY(-2px); }
+
+.b2w2-card {
+  border-radius: var(--b2w-r-lg);
+  background: var(--b2w-inner-bg);
+  border: 1px solid var(--b2w-inner-border);
+  box-shadow: var(--b2w-shadow-1);
+  overflow: hidden;
+  transition: transform .2s var(--b2w-ease), box-shadow .2s var(--b2w-ease);
+}
+.b2w2-card:hover { box-shadow: var(--b2w-shadow-2); transform: translateY(-2px); }
+.b2w2-card-kpi { background: color-mix(in srgb, var(--b2w-accent) 6%, var(--b2w-inner-bg)); }
+.b2w2-card-spotlight {
+  background: color-mix(in srgb, var(--spot-c, var(--b2w-accent)) 8%, var(--b2w-inner-bg));
+  border-radius: var(--b2w-r);
+}
+
+.b2w2-table-wrap {
+  background: linear-gradient(160deg, var(--b2w-paper-warm) 0%, var(--b2w-inner-bg) 100%);
+  border: 1px solid var(--b2w-inner-border);
+  border-radius: var(--b2w-r-lg);
+  box-shadow: var(--b2w-shadow-1);
+}
+.b2w2-wrap .b2w2-table-wrap .b2w2-tbl th {
+  background: color-mix(in srgb, var(--b2w-inner-bg) 85%, var(--b2w-accent) 15%) !important;
+}
+.b2w2-tbl td { background: transparent !important; }
+.b2w2-tbl tr:hover td { background: color-mix(in srgb, var(--b2w-accent) 10%, transparent) !important; }
+
+.b2w2-transfer-row {
+  background: var(--b2w-inner-bg);
+  border: 1px solid var(--b2w-inner-border);
+  box-shadow: var(--b2w-shadow-1);
+  transition: transform .16s var(--b2w-ease), border-color .16s var(--b2w-ease);
+}
+.b2w2-transfer-row:hover { transform: translateX(2px); }
+
+/* 대학 색상이 너무 옅게 보이던 지점 보정 */
+.b2w2-rank-bar-loss { opacity: .48; }

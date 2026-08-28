@@ -1,0 +1,142 @@
+/* ══════════════════════════════════════════════════════════════
+   티어 순위표 개선 패치 (2026 리디자인)
+   1) 순위 배지(위) 텍스트 잘림 버그 수정
+   2) 사진 없는 카드의 fallback 아바타 톤 통일 + 타이포 개선
+   3) 카드 내부 통계값(전적/승률) 말줄임(...) 제거 → 반응형 축소
+   4) 배지 색상 팔레트 과다 정리 (6종 파스텔 → 1종 뉴트럴 + 좌측 accent bar)
+   tier-rank.css 뒤에 로드되어 필요한 부분만 override 합니다.
+   ══════════════════════════════════════════════════════════════ */
+
+/* ─────────────────────────────────────────
+   1) 순위 배지 오버플로우 수정
+   - 기존: min-width만 지정 → 2자리 숫자("12위") 등에서 padding/backdrop-filter
+     조합 시 렌더링 폭이 부족해 숫자가 잘려 보이는 문제가 있었음.
+   - 해결: width를 내용에 맞춰 자동 확장(width:max-content)시키고,
+     backdrop-filter 의존을 줄여 렌더링 안정성을 높임.
+───────────────────────────────────────── */
+.tier-podium-rest-rankchip,
+.tier-mag-rank,
+.tier-group-rank{
+  width:max-content !important;
+  min-width:30px !important;
+  white-space:nowrap !important;
+  box-sizing:border-box;
+  line-height:1 !important;
+  background:rgba(10,14,26,.72) !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+  border:1px solid rgba(255,255,255,.14);
+  letter-spacing:-.01em;
+}
+.tier-podium-rest-rankchip{ padding:0 9px !important; height:24px !important; font-size:11.5px !important; }
+.tier-mag-rank{ padding:5px 11px !important; font-size:11.5px !important; }
+.tier-group-rank{ padding:3px 8px !important; font-size:9.5px !important; }
+
+.tier-podium-ranknum{
+  width:max-content;
+  min-width:38px;
+  white-space:nowrap;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+.tier-podium-medal{
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+
+/* ─────────────────────────────────────────
+   2) 사진 없는 카드 fallback 아바타 통일
+   - 기존: 대학별 랜덤 단색(flat) 배경 + 거대한 이니셜 1글자 →
+     카드마다 색이 따로 놀아 "미완성 placeholder"처럼 보이던 문제.
+   - 해결: 모든 fallback을 동일한 다크 그라디언트 베이스 위에
+     대학 색상을 얇은 컬러 바(하단)로만 표현. 이니셜 타이포도
+     세리프 계열로 톤을 낮춰 카드형 UI에 자연스럽게 녹아들게 함.
+───────────────────────────────────────── */
+.tier-podium-bg-fallback,
+.tier-mag-fallback,
+.tier-podium-rest-fallback,
+.tier-group-fallback{
+  background:
+    linear-gradient(165deg, rgba(255,255,255,.14), rgba(0,0,0,.36)),
+    linear-gradient(180deg,#1e293b,#0b1120) !important;
+  font-family:'Noto Serif KR', var(--font-body, sans-serif);
+  font-weight:800 !important;
+  letter-spacing:-.02em;
+  color:rgba(255,255,255,.92) !important;
+  text-shadow:0 2px 10px rgba(0,0,0,.45);
+}
+/* 대학 색상은 완전히 지우지 않고, 카드 하단에 얇은 accent bar로만 남김 */
+.tier-podium-rest-item,
+.tier-group-card,
+.tier-mag-card{ position:relative; }
+.tier-podium-rest-item::before,
+.tier-group-card::before,
+.tier-mag-card::before{
+  content:"";
+  position:absolute;
+  left:0; right:0; bottom:0;
+  height:4px;
+  background:var(--selected-accent, #64748b);
+  z-index:3;
+  border-radius:0 0 inherit inherit;
+  opacity:.9;
+}
+
+/* ─────────────────────────────────────────
+   3) 통계값 말줄임(...) 제거 → 폭에 맞춰 자동 축소
+   - 기존: white-space:nowrap + text-overflow:ellipsis 로 인해
+     "58%" 같은 짧은 값도 카드 폭이 좁으면 "..."로 잘려 보이던 문제.
+   - 해결: clamp() 기반 반응형 폰트 크기로 줄바꿈 없이 실제 값이
+     항상 다 보이도록 조정.
+───────────────────────────────────────── */
+.tier-podium-statbox-value,
+.tier-rank-stat,
+.tier-compact-metric-value,
+.tier-podium-stat{
+  font-size:clamp(10.5px, 1.35vw, 14px) !important;
+  white-space:nowrap;
+  overflow:visible !important;
+  text-overflow:clip !important;
+}
+.tier-podium-statbox{ min-width:0; }
+.tier-podium-statbox-label{ white-space:nowrap; }
+
+/* ─────────────────────────────────────────
+   4) 배지 색상 팔레트 정리
+   - 기존: is-date / is-univ / is-tier / is-race / is-option / is-type
+     6종류가 각각 다른 파스텔 배경+테두리+텍스트색을 가져 화면이
+     알록달록하게 흩어져 보이는 "장식 과잉" 문제.
+   - 해결: 배경/테두리는 하나의 뉴트럴 톤으로 통일하고, 의미 구분은
+     좌측 3px 컬러 바(accent bar)만으로 표현 → 위계는 유지하되
+     색상 소음은 최소화.
+───────────────────────────────────────── */
+.tier-toolbar-card .tier-chip-soft.is-date,
+.tier-toolbar-card .tier-chip-soft.is-univ,
+.tier-toolbar-card .tier-chip-soft.is-tier,
+.tier-toolbar-card .tier-chip-soft.is-race,
+.tier-toolbar-card .tier-chip-soft.is-option,
+.tier-toolbar-card .tier-chip-soft.is-type{
+  background:rgba(248,250,252,.94) !important;
+  border:1px solid rgba(148,163,184,.18) !important;
+  color:var(--text2) !important;
+  border-left:3px solid var(--chip-accent, #94a3b8) !important;
+  padding-left:8px !important;
+}
+.tier-toolbar-card .tier-chip-soft.is-date{ --chip-accent:#3b82f6; }
+.tier-toolbar-card .tier-chip-soft.is-univ{ --chip-accent:#7c3aed; }
+.tier-toolbar-card .tier-chip-soft.is-tier{ --chip-accent:#f59e0b; }
+.tier-toolbar-card .tier-chip-soft.is-race{ --chip-accent:#10b981; }
+.tier-toolbar-card .tier-chip-soft.is-option{ --chip-accent:#ef4444; }
+.tier-toolbar-card .tier-chip-soft.is-type{ --chip-accent:#a855f7; }
+
+body.dark .tier-toolbar-card .tier-chip-soft.is-date,
+body.dark .tier-toolbar-card .tier-chip-soft.is-univ,
+body.dark .tier-toolbar-card .tier-chip-soft.is-tier,
+body.dark .tier-toolbar-card .tier-chip-soft.is-race,
+body.dark .tier-toolbar-card .tier-chip-soft.is-option,
+body.dark .tier-toolbar-card .tier-chip-soft.is-type{
+  background:rgba(15,23,42,.92) !important;
+  border:1px solid #334155 !important;
+  color:#cbd5e1 !important;
+  border-left:3px solid var(--chip-accent, #64748b) !important;
+}
