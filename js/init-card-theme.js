@@ -537,9 +537,9 @@ setTimeout(()=>{ try{ window.enableDragScroll && window.enableDragScroll(); }cat
   // (복구) 번들에 포함된 data.json을 최우선으로 시도
   const _LOCAL = 'data.json';
   // (수정) 실제 경로: star-datacenter/data.json
-  const _RAW = 'https://raw.githubusercontent.com/fmstar1004/SATR1004/main/star-datacenter/data.json';
-  const _API = 'https://api.github.com/repos/fmstar1004/SATR1004/contents/star-datacenter/data.json';
-  const _CDN = 'https://cdn.jsdelivr.net/gh/fmstar1004/SATR1004@main/star-datacenter/data.json';
+  const _RAW = 'https://raw.githubusercontent.com/nada1004/star-system/main/star-datacenter/data.json';
+  const _API = 'https://api.github.com/repos/nada1004/star-system/contents/star-datacenter/data.json';
+  const _CDN = 'https://cdn.jsdelivr.net/gh/nada1004/star-system@main/star-datacenter/data.json';
   const _PROXY = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(_RAW);
   const urls = [_LOCAL, _RAW, _CDN, _API, _PROXY];
   if(typeof window.gsSetStatus === 'function') window.gsSetStatus('🔄 데이터 불러오는 중...','var(--blue)');
