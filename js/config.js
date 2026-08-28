@@ -28,7 +28,7 @@ const CONFIG = {
 
   // GitHub 데이터 소스
   GITHUB: {
-    DATA_URL: 'https://raw.githubusercontent.com/nada1004/star-system/main/star-datacenter/data.json',
+    DATA_URL: 'https://raw.githubusercontent.com/fmstar1004/SATR1004/main/star-datacenter/data.json',
   },
 
   // [FIX-SETTINGS-SYNC] 설정(su_settings.json) 동기화용 "기본 Gist ID"

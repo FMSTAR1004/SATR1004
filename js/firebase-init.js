@@ -3,7 +3,7 @@
    - 파일명은 firebase-init.js 유지(기존 참조 호환)
    - 실제 동작은 Firebase를 쓰지 않고 GitHub 업로드/폴링만 수행
    - GitHub 토큰은 Fine-grained Personal Access Token 권장
-   - 권한은 nada1004/star-system 저장소의 Contents: Read and Write 만 부여
+   - 권한은 fmstar1004/SATR1004 저장소의 Contents: Read and Write 만 부여
    - Classic PAT의 repo 전체 권한은 사용하지 않음
    - 저장 구조:
      1) star-datacenter/data.json        : 경량 엔트리 포인터
@@ -19,8 +19,8 @@
 // GitHub/Firebase 동기화(저장·조회)가 전부 조용히 실패하고 있었습니다.
 // var로 선언하면 최상위 스코프에서 자동으로 window의 프로퍼티가 되어 다른
 // <script> 파일에서도 동일한 전역 변수로 접근/수정할 수 있습니다.
-var GH_OWNER = 'nada1004';
-var GH_REPO = 'star-system';
+var GH_OWNER = 'fmstar1004';
+var GH_REPO = 'SATR1004';
 var GH_BRANCH = 'main';
 var GH_ENTRY_PATH = 'star-datacenter/data.json';
 var GH_SPLIT_INDEX_PATH = 'star-datacenter/data/index.json';
