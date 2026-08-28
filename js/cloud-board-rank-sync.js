@@ -97,7 +97,7 @@ async function _checkRemoteSavedAt() {
   try {
     const urls = [
       GITHUB_JSON_URL + '?_=' + Date.now(),
-      'https://cdn.jsdelivr.net/gh/nada1004/star-system@main/star-datacenter/data.json?_=' + Date.now()
+      'https://cdn.jsdelivr.net/gh/fmstar1004/SATR1004@main/star-datacenter/data.json?_=' + Date.now()
     ];
     for (const url of urls) {
       try {

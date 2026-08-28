@@ -4,7 +4,7 @@
 ══════════════════════════════════════ */
 // [수정] const는 이 파일(스크립트) 안에서만 유효해 다른 <script> 파일(js/cloud-board-rank-sync.js)에서
 // 참조 시 ReferenceError가 나서 원격 데이터 변경 감지가 조용히 실패했습니다. var로 선언해 전역(window)에 공유합니다.
-var GITHUB_JSON_URL = 'https://raw.githubusercontent.com/nada1004/star-system/main/star-datacenter/data.json';
+var GITHUB_JSON_URL = 'https://raw.githubusercontent.com/fmstar1004/SATR1004/main/star-datacenter/data.json';
 
 const _FB_PW_DEFAULT = 'haram1019!@'; // Firebase Security Rules admin_pw 기본값
 function _boardCanManage(){
@@ -267,7 +267,7 @@ async function fbCloudSave(opts) {
 async function githubDataSave(dataObj) {
   const token = localStorage.getItem('su_gh_token');
   if (!token) return; // 토큰 미설정 시 skip
-  const apiUrl = 'https://api.github.com/repos/nada1004/star-system/contents/star-datacenter/data.json'; // 🔧 경로 통일
+  const apiUrl = 'https://api.github.com/repos/fmstar1004/SATR1004/contents/star-datacenter/data.json'; // 🔧 경로 통일
   // 현재 파일 SHA 조회 (업데이트 시 필수)
   const getRes = await fetch(apiUrl, {
     headers: { 'Authorization': `token ${token}`, 'Accept': 'application/vnd.github.v3+json' }
@@ -302,10 +302,10 @@ async function _fetchGithubData(){
     return await window.__suFetchGithubMergedData();
   }
   const baseUrl=GITHUB_JSON_URL;
-  const ghApiUrl='https://api.github.com/repos/nada1004/star-system/contents/star-datacenter/data.json';
+  const ghApiUrl='https://api.github.com/repos/fmstar1004/SATR1004/contents/star-datacenter/data.json';
   const urls=[
     baseUrl+'?nocache='+Date.now(),
-    'https://cdn.jsdelivr.net/gh/nada1004/star-system@main/star-datacenter/data.json',
+    'https://cdn.jsdelivr.net/gh/fmstar1004/SATR1004@main/star-datacenter/data.json',
     ghApiUrl,
     'https://corsproxy.io/?url='+encodeURIComponent(baseUrl),
     'https://api.allorigins.win/raw?url='+encodeURIComponent(baseUrl),
@@ -337,7 +337,7 @@ async function _fetchGithubData(){
     return await Promise.any(urls.map(tryUrl));
   }catch(aggErr){
     const errs=(aggErr.errors||[aggErr]).map((e,i)=>`[${i+1}] ${e?.message||e}`).join('\n');
-    throw new Error('데이터를 불러올 수 없습니다.\n\n원인:\n'+errs+'\n\n해결방법:\n· 인터넷 연결 확인\n· GitHub 저장소(nada1004/star-system)가 공개(Public) 상태인지 확인\n· data.json 파일이 main 브랜치에 있는지 확인');
+    throw new Error('데이터를 불러올 수 없습니다.\n\n원인:\n'+errs+'\n\n해결방법:\n· 인터넷 연결 확인\n· GitHub 저장소(fmstar1004/SATR1004)가 공개(Public) 상태인지 확인\n· data.json 파일이 main 브랜치에 있는지 확인');
   }
 }
 
