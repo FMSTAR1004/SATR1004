@@ -20,6 +20,20 @@
    않는 문제가 있었음. */
 function _pcbIndivMatches(tn){
   const out=[];
+  // (신규기능) 🎮 일반 탭 — 조별리그와 무관하게 기록된 경기도 브리핑 통계에 포함
+  // (버그픽스) 세션형(_games[]) 기록은 게임 단위로 풀어서 각각 하나의 경기로 집계한다
+  // (top-level m.winner가 없어 그대로 넣으면 done:false로 잡혀 통계에서 빠지는 문제 방지).
+  (tn.normalMatches||[]).forEach((m,mi)=>{
+    if(!m||!m.a||!m.b) return;
+    if(Array.isArray(m._games) && m._games.length){
+      m._games.forEach((g,gi)=>{
+        if(!g) return;
+        out.push({a:m.a,b:m.b,d:g.d||m.d||'',map:g.map||'',winner:g.winner||'',phase:'일반',phaseTag:'일반',matchNum:mi+1,gameNum:gi+1,done:!!g.winner});
+      });
+    } else {
+      out.push({...m,phase:'일반',phaseTag:'일반',matchNum:mi+1,done:!!m.winner});
+    }
+  });
   (tn.groups||[]).forEach((grp,gi)=>{
     const gl='ABCDEFGHIJ'[gi]||String(gi+1);
     (grp.matches||[]).forEach((m,mi)=>{

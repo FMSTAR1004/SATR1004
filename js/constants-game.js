@@ -805,6 +805,27 @@ function _rebuildAllPlayerHistoryCore() {
   // 11. proTourneys에서 복구
   if (typeof proTourneys !== 'undefined') {
     proTourneys.forEach((tn, tnIdx) => {
+      // (신규기능) 🎮 일반 탭 — 조별리그와 무관하게 기록된 경기도 재생성 시 복구
+      // (버그픽스) 세션형 입력(_games[], 끝장전 방식)과 자동인식으로 저장된 단일 경기
+      // 두 가지 형태를 모두 지원해야 한다 — _games가 있으면 게임별로, 없으면 단일로 복구.
+      (tn.normalMatches || []).forEach((m, mi) => {
+        if (!m || !m.a || !m.b) return;
+        const mid = m._id || _ensureMid(m, `pTN${tnIdx}`, mi);
+        if (Array.isArray(m._games) && m._games.length) {
+          m._games.forEach((g, gi) => {
+            if (!g || !g.winner) return;
+            const wName = g.winner === 'A' ? m.a : m.b;
+            const lName = g.winner === 'A' ? m.b : m.a;
+            applyGameResult(wName, lName, g.d || m.d || '', g.map || '', `${mid}_s0_g${gi}`, '', '', '프로리그대회');
+            count++;
+          });
+        } else if (m.winner) {
+          const wName = m.winner === 'A' ? m.a : m.b;
+          const lName = m.winner === 'A' ? m.b : m.a;
+          applyGameResult(wName, lName, m.d || '', m.map || '', mid, '', '', '프로리그대회');
+          count++;
+        }
+      });
       (tn.groups || []).forEach(grp => {
         (grp.matches || []).forEach((m, matchIdx) => {
           const mid = _ensureMid(m, `pTG${tnIdx}`, matchIdx);
@@ -900,7 +921,7 @@ function _rebuildAllPlayerHistoryCore() {
       // (constants-game.js 여러 줄에 로직이 흩어져 있어 생기기 쉬운 실수를 잡기 위함 —
       //  새 필드를 추가했다면 이 목록에도 함께 추가할 것)
       try {
-        const _PROTOUR_HANDLED_FIELDS = ['groups', 'thirdPlace', 'teamMatches', 'stageRecords', 'gjMatches'];
+        const _PROTOUR_HANDLED_FIELDS = ['groups', 'thirdPlace', 'teamMatches', 'stageRecords', 'gjMatches', 'normalMatches'];
         const _PROTOUR_IGNORE_FIELDS = ['id', '_id', 'name', 'type', 'date', 'd', 'createdAt', 'updatedAt', 'settings', 'meta', 'options', 'note', 'notes'];
         Object.keys(tn || {}).forEach(k => {
           if (_PROTOUR_HANDLED_FIELDS.includes(k) || _PROTOUR_IGNORE_FIELDS.includes(k) || k.startsWith('_')) return;

@@ -171,6 +171,7 @@ function rProComp(C, T) {
 
     // 프로리그 대회 서브메뉴
     const subOpts = [
+      {id:'normal', lbl:'🎮 일반'},
       {id:'league', lbl:'📅 조별리그'},
       {id:'grprank', lbl:'📊 순위'},
       // (요청사항) 대진표(보기) 탭 + 대진표 기록(입력) 탭 모두 제공
@@ -206,7 +207,8 @@ function rProComp(C, T) {
       C.innerHTML = h; return;
     }
 
-    if (proCompSub === 'league') h += proCompLeague(tn);
+    if (proCompSub === 'normal') h += (typeof proCompNormalMatches==='function' ? proCompNormalMatches(tn) : '');
+    else if (proCompSub === 'league') h += proCompLeague(tn);
     else if (proCompSub === 'grprank') h += proCompGrpRank(tn);
     else if (proCompSub === 'tour') {
       h += proCompBracket(tn);

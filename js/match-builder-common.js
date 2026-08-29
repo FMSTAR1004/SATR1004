@@ -46,6 +46,9 @@ function _matchSelectPlayer(name, side, type) {
   } else if (type === 'pcgj') {
     if (side === 'A') _pcgjA = name; else _pcgjB = name;
     _pcgjGames = [];
+  } else if (type === 'pnm') {
+    if (side === 'A') _pnmA = name; else _pnmB = name;
+    _pnmGames = [];
   }
   render();
 }

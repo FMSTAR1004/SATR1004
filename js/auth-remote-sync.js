@@ -43,9 +43,17 @@ async function pullAdminAccountsRemote(force){
     }catch(e){}
     if(saw404){
       try{
-        localStorage.setItem(ADMIN_HASH_KEY, JSON.stringify([]));
-        localStorage.removeItem(LEGACY_ADMIN_HASH_KEY);
-        _setLocalAdminUpdatedAt(Date.now());
+        // [FIX] 로컬에 이미 유효한 관리자 계정이 캐시돼 있다면, 원격에서 일시적으로
+        // 404가 나더라도(경로 설정 오류, 파일 아직 미업로드, 네트워크 순간 문제 등)
+        // 로그인 세션을 끊는 파괴적인 초기화를 하지 않는다. 지우는 건 "원격에 파일
+        // 자체가 있는데 계정 배열이 진짜로 비어있다"는 게 확인됐을 때만 의미가 있고,
+        // 단순 404는 그 파일이 아직 없거나 경로가 다르다는 뜻일 뿐이라 로컬 캐시를
+        // 신뢰하는 편이 안전하다.
+        if(!getAdminAccounts().length){
+          localStorage.setItem(ADMIN_HASH_KEY, JSON.stringify([]));
+          localStorage.removeItem(LEGACY_ADMIN_HASH_KEY);
+          _setLocalAdminUpdatedAt(Date.now());
+        }
       }catch(e){}
       _cleanupLegacyAdminArtifacts();
       _setAdminRemoteSyncState('missing');

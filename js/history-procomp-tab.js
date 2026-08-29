@@ -23,11 +23,12 @@ function _histProCompAllAltItems(altTabId){
 function histProCompHTML() {
   // (요청사항) 대전기록 > 프로리그 > 대회 탭 아래 하위메뉴:
   // 조별리그 / 토너먼트 / 팀전 / 중장전
-  if(!window._histProCompSub) window._histProCompSub='league'; // league | tourney | team | gj
+  if(!window._histProCompSub) window._histProCompSub='league'; // normal | league | tourney | team | gj
   const sub = window._histProCompSub;
   // 프로리그 대회 하위탭 색상: 청록(teal) 계열
   const _pcOn=(id)=>sub===id?'background:linear-gradient(135deg,#075985,#0891b2 58%,#38bdf8);border-color:rgba(56,189,248,.30);box-shadow:0 12px 26px rgba(8,145,178,.24);color:#fff;font-weight:800;':'';
   const _pcSubBar=`<div class="fbar merged-subbar no-export" style="overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none">
+    <button class="pill ${sub==='normal'?'on':''}" style="flex-shrink:0;white-space:nowrap;${_pcOn('normal')}" onclick="window._histProCompSub='normal';render()">🎮 일반</button>
     <button class="pill ${sub==='league'?'on':''}" style="flex-shrink:0;white-space:nowrap;${_pcOn('league')}" onclick="window._histProCompSub='league';render()">📅 조별리그</button>
     <button class="pill ${sub==='tourney'?'on':''}" style="flex-shrink:0;white-space:nowrap;${_pcOn('tourney')}" onclick="window._histProCompSub='tourney';render()">🗂️ 토너먼트</button>
     <button class="pill ${sub==='team'?'on':''}" style="flex-shrink:0;white-space:nowrap;${_pcOn('team')}" onclick="window._histProCompSub='team';render()">🤝 팀전</button>
@@ -38,7 +39,7 @@ function histProCompHTML() {
   // (수정, 2026-08-10) 보기모드 버튼 자체는 상단 "연도/최신순" 줄로 이동했으므로
   // 여기서는 더 이상 별도의 버튼줄을 그리지 않고, 선택된 모드에 맞춰 본문만 바꿔 그린다.
   const _altTabId = _HIST_PC_SUB_TO_ALT_TAB[sub] || 'pcleague';
-  const _altMode = (typeof pcAltViewMode==='function') ? pcAltViewMode(_altTabId) : 'basic';
+  const _altMode = (sub!=='normal' && typeof pcAltViewMode==='function') ? pcAltViewMode(_altTabId) : 'basic';
 
   let inner = '';
   if(_altMode !== 'basic'){
@@ -55,13 +56,88 @@ function histProCompHTML() {
     }
   }
   if(!inner){
-    if(sub==='league') inner = _histProCompLeagueListHTML();
+    if(sub==='normal') inner = _histProCompNormalListHTML();
+    else if(sub==='league') inner = _histProCompLeagueListHTML();
     else if(sub==='tourney') inner = histProCompTourneyHTML(true);
     else if(sub==='team') inner = histProCompTeamHTML(true);
     else if(sub==='gj') inner = histProCompGJHTML(true);
     else inner = _histProCompLeagueListHTML();
   }
   return _pcSubBar + inner;
+}
+
+// 대전기록 > 프로리그 > 대회 > 일반(리스트)
+function _histProCompNormalListHTML(){
+  const allItems = [];
+  (proTourneys||[]).forEach(tn => {
+    (tn.normalMatches||[]).forEach((m, mi) => {
+      if (!m.a||!m.b) return;
+      const _hasGames = Array.isArray(m._games) && m._games.length;
+      if (!_hasGames && !m.winner) return;
+      if (typeof passDateFilter==='function'&&!passDateFilter(m.d||'')) return;
+      allItems.push({...m, _tnName:tn.name, _tnId:tn.id, _mi:mi});
+    });
+  });
+  allItems.sort((a,b)=>recSortDir==='asc'?(a.d||'').localeCompare(b.d||''):(b.d||'').localeCompare(a.d||''));
+  if (!allItems.length) return `<div class="empty-state"><div class="empty-state-icon">🎮</div><div class="empty-state-title">일반 경기 기록이 없습니다</div><div class="empty-state-desc">경기를 입력하면 여기에 표시됩니다</div></div>`;
+
+  let h = '';
+  const groups = {};
+  allItems.forEach(m => { if (!groups[m._tnName]) groups[m._tnName] = []; groups[m._tnName].push(m); });
+
+  Object.entries(groups).forEach(([tnName, items]) => {
+    h += `<div style="background:linear-gradient(135deg,var(--blue-l) 0%,var(--white) 100%);border:1.5px solid var(--blue-ll);border-left:4px solid #6366f1;border-radius:12px;padding:12px 16px;margin:14px 0 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span style="font-size:16px">🎮</span>
+      <span style="font-family:'Noto Sans KR',sans-serif;font-weight:900;font-size:var(--fs-md);color:#6366f1">${tnName}</span>
+      <span style="font-size:var(--fs-caption);font-weight:700;color:#6366f1;background:#eef2ff;border-radius:20px;padding:2px 10px;margin-left:auto">${items.length}경기</span>
+    </div>`;
+    items.forEach(m => {
+      const pa = players.find(p=>String(p.name||'').trim()===String(m.a||'').trim());
+      const pb = players.find(p=>String(p.name||'').trim()===String(m.b||'').trim());
+      // (버그픽스) 세션형(_games[]) 기록은 게임별 승수를 합산해 스코어/승자를 계산한다.
+      const _games = Array.isArray(m._games) ? m._games : null;
+      const scoreA = _games ? _games.filter(g=>g.winner==='A').length : (m.winner==='A'?1:0);
+      const scoreB = _games ? _games.filter(g=>g.winner==='B').length : (m.winner==='B'?1:0);
+      const aWin = scoreA>scoreB, bWin = scoreB>scoreA;
+      const _gcByUniv = (name, p)=>{ try{ const u = p && p.univ ? gc(p.univ) : ''; return (u && u !== '#6b7280') ? u : gc(name||''); }catch(e){ return gc(name||''); } };
+      const ca = _gcByUniv(m.a, pa), cb = _gcByUniv(m.b, pb);
+      const _detailPayload = encodeURIComponent(JSON.stringify({
+        title:'프로리그 대회 일반',
+        subtitle:`${m._tnName||''} · 일반`,
+        p1:m.a, p2:m.b, p1Score:scoreA, p2Score:scoreB,
+        winner:aWin?m.a:(bWin?m.b:''), date:m.d||'', games:_games||[m]
+      }));
+      const _menuBtn = `<button class="btn btn-w btn-xs rec-morebtn" style="padding:3px 10px;font-size:14px" title="메뉴"
+        onclick="openRecActionMenu(event,{
+          _btnEl:this,
+          hideDetail:true,
+          canShare:${aWin||bWin?'true':'false'},
+          shareFn:()=>_openProCompNormalShareCard('${m._tnId||''}',${m._mi||0}),
+          canEdit:${isLoggedIn?'true':'false'},
+          canDel:${isLoggedIn?'true':'false'},
+          editFn:${isLoggedIn?`()=>proCompEditNormalMatch('${m._tnId||''}',${m._mi||0})`:'null'},
+          delFn:${isLoggedIn?`()=>proCompDelNormalMatch('${m._tnId||''}',${m._mi||0})`:'null'},
+          canMove:false
+        })">⋯</button>`;
+      h += _histProCompH2HCardHTML({
+        p1:m.a, p2:m.b, p1Col:ca, p2Col:cb,
+        p1Score:scoreA, p2Score:scoreB,
+        winner:aWin?m.a:(bWin?m.b:''),
+        date:m.d||'', games:_games||[m],
+        badges:[
+          `<span style="font-size:var(--fs-caption);color:var(--gray-l)">${m.d?m.d.slice(2).replace(/-/g,'/'):'미정'}</span>`,
+          `<span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;background:#eef2ff;color:#6366f1">🎮 일반</span>`,
+          _games && _games.length>1 ? `<span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;background:#f1f5f9;color:#475569">${_games.length}게임</span>` : '',
+          !_games && m.map?`<span style="font-size:var(--fs-caption);color:var(--gray-l)">🗺️ ${m.map}</span>`:'',
+          pa&&pa.univ?`<span style="font-size:var(--fs-caption);color:${ca};font-weight:800">${pa.univ}</span>`:'',
+          pb&&pb.univ?`<span style="font-size:var(--fs-caption);color:${cb};font-weight:800">${pb.univ}</span>`:''
+        ],
+        detailOnClick:`window.openProCompRecordDetailPopup('${_detailPayload}')`,
+        actionHtml:_menuBtn
+      });
+    });
+  });
+  return h;
 }
 
 function _pcRecDetailEsc(s){
