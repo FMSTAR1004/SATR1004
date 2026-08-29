@@ -399,12 +399,19 @@ function _b2FemcoView() {
 
     // 요구사항: 같은 급끼리 섹션으로 나누지 않고, 단일 리스트에서
     // 이사장 → 총장 → 교수 → 코치 우선순위로 정렬 후 5열 배치
+    const _femcoRaceOrder = { T: 0, Z: 1, P: 2 };
     const list = [...all].sort((a, b) => {
       const ra = rolePri(a), rb = rolePri(b);
       if (ra !== rb) return ra - rb;
-      // 같은 직급 내에서는 티어→이름
+      // 같은 직급 내에서는 티어→종족(테란·저그·프로토스순)→이름
       const ta = tierRank(a), tb = tierRank(b);
       if (ta !== tb) return ta - tb;
+      const rca = (a.race in _femcoRaceOrder) ? _femcoRaceOrder[a.race] : 99;
+      const rcb = (b.race in _femcoRaceOrder) ? _femcoRaceOrder[b.race] : 99;
+      if (rca !== rcb) return rca - rcb;
+      // (요청사항) 같은 티어·같은 종족이면 이름순 대신 ELO 높은 순으로 배치
+      const ea = Number(a.elo) || 1200, eb = Number(b.elo) || 1200;
+      if (ea !== eb) return eb - ea;
       return (a.name || '').localeCompare(b.name || '', 'ko', {sensitivity:'base'});
     });
 

@@ -37,7 +37,7 @@ function _buildGalleryView(rankMap){
     if(totalHideNoRecord) up=up.filter(p=>(Number(p.win||0)+Number(p.loss||0))>0);
     if(!up.length) return;
     anyShown=true;
-    const sorted=[...up].sort((a,b)=>getRoleOrder(a.role,a)-getRoleOrder(b.role,b)||TIERS.indexOf(a.tier)-TIERS.indexOf(b.tier)||(b.points||0)-(a.points||0));
+    const sorted=[...up].sort((a,b)=>getRoleOrder(a.role,a)-getRoleOrder(b.role,b)||TIERS.indexOf(a.tier)-TIERS.indexOf(b.tier)||_raceSortVal(a.race)-_raceSortVal(b.race)||(Number(b.elo)||1200)-(Number(a.elo)||1200)||(b.points||0)-(a.points||0));
     // 대학 헤더: 대학별 설정 적용
     const _gHdrBgImg = u.streamerHeaderBgImg || '';
     const _gHdrBgSize = u.streamerHeaderBgSize || 'cover';
@@ -206,7 +206,7 @@ function _buildSimpleView(rankMap){
     if(totalHideNoRecord) up=up.filter(p=>(Number(p.win||0)+Number(p.loss||0))>0);
     if(!up.length) return;
     anyShown=true;
-    const sorted=[...up].sort((a,b)=>getRoleOrder(a.role,a)-getRoleOrder(b.role,b)||TIERS.indexOf(a.tier)-TIERS.indexOf(b.tier)||(b.points||0)-(a.points||0));
+    const sorted=[...up].sort((a,b)=>getRoleOrder(a.role,a)-getRoleOrder(b.role,b)||TIERS.indexOf(a.tier)-TIERS.indexOf(b.tier)||_raceSortVal(a.race)-_raceSortVal(b.race)||(Number(b.elo)||1200)-(Number(a.elo)||1200)||(b.points||0)-(a.points||0));
     const _uSafe=_safeJsName(u.name);
     html+=`<div class="streamer-simple-head" data-simple-univ-header="${u.name}" style="--c:${u.color||'#6366f1'}">
       <span class="streamer-simple-univ clickable-univ" onclick="openUnivModal('${_uSafe}')">${gUI(u.name,(typeof getUnivLogoSizeStr==='function'?getUnivLogoSizeStr(u.name,'players','18px'):'18px'))}${u.name}</span>

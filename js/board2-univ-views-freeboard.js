@@ -40,7 +40,22 @@ function _b2UnivBlock(univName, col, members, forExport=false) {
 
   // 직책 그룹
   const roledMembers = members.filter(p => _b2HasRole(p));
-  roledMembers.sort((a,b) => _b2RoleRank(a) - _b2RoleRank(b));
+  // (버그픽스) 같은 직책(예: 코치가 여러 명)일 때 티어 순으로 정렬되지 않고 임의 순서로
+  // 나오던 문제 — 직책이 같으면 티어→종족(테란/저그/프로토스)→ELO 순으로 추가 정렬한다.
+  {
+    const _raceOrder = { T: 0, Z: 1, P: 2 };
+    roledMembers.sort((a,b) => {
+      const rr = _b2RoleRank(a) - _b2RoleRank(b);
+      if (rr !== 0) return rr;
+      const ta = TIERS.indexOf(a.tier||''), tb = TIERS.indexOf(b.tier||'');
+      const ta2 = ta>=0?ta:99, tb2 = tb>=0?tb:99;
+      if (ta2 !== tb2) return ta2-tb2;
+      const rca = (a.race in _raceOrder) ? _raceOrder[a.race] : 99;
+      const rcb = (b.race in _raceOrder) ? _raceOrder[b.race] : 99;
+      if (rca !== rcb) return rca-rcb;
+      return (Number(b.elo)||1200) - (Number(a.elo)||1200);
+    });
+  }
 
   // 티어 그룹
   const tieredMembers = members.filter(p => !_b2HasRole(p));
@@ -145,8 +160,7 @@ function _b2UnivBlock(univName, col, members, forExport=false) {
     rows += _tableRow(role, true, chips);
   });
   orderedTierKeys.forEach(tier => {
-    const group = tierGroups[tier];
-    group.sort((a,b) => (a.name||'').localeCompare(b.name||'', 'ko', {sensitivity:'base'}));
+    const group = _b2SortTierGroupByRace(tierGroups[tier], true);
     const chips = _b2RenderUnivGroupCards(group, col, false, _profileViewMode, _profileViewMode==='table' && _tableHeadShown);
     if (_profileViewMode==='table' && group.length) _tableHeadShown = true;
     rows += _tableRow(tier, false, chips);
@@ -243,6 +257,21 @@ function _b2UnivBlock(univName, col, members, forExport=false) {
 }
 
 /* ── 무소속 뷰 ── */
+// (신규기능) 같은 티어 안에서 테란→저그→프로토스 순으로 묶어서 보여주기 위한 정렬 헬퍼
+function _b2SortTierGroupByRace(arr, useElo) {
+  const _raceOrder = { T: 0, Z: 1, P: 2 };
+  return (arr || []).slice().sort((a, b) => {
+    const ra = (a && a.race in _raceOrder) ? _raceOrder[a.race] : 99;
+    const rb = (b && b.race in _raceOrder) ? _raceOrder[b.race] : 99;
+    if (ra !== rb) return ra - rb;
+    if (useElo) {
+      // (요청사항) 같은 티어·같은 종족이면 이름순 대신 ELO 높은 순으로 배치
+      const ea = Number(a && a.elo) || 1200, eb = Number(b && b.elo) || 1200;
+      if (ea !== eb) return eb - ea;
+    }
+    return String(a && a.name || '').localeCompare(String(b && b.name || ''), 'ko', { sensitivity: 'base' });
+  });
+}
 function _b2FreeView() {
   // [FIX-FREE-2] 대학 해체 시 "소속 선수 이동" 옵션을 껐으면(confirmDissolve, movePlayers=false)
   // 선수의 p.univ 값이 해체된 대학명 그대로 남습니다. 이 경우 대학별 화면(univList)에는
@@ -262,7 +291,22 @@ function _b2FreeView() {
   if (!freeMembers.length) return `<div style="text-align:center;color:var(--text3);padding:40px">무소속 멤버가 없습니다</div>`;
 
   const roledFree   = freeMembers.filter(p => _b2HasRole(p));
-  roledFree.sort((a,b) => _b2RoleRank(a) - _b2RoleRank(b));
+  // (버그픽스) 같은 직책일 때 티어 순으로 정렬되지 않던 문제 — 직책이 같으면
+  // 티어→종족(테란/저그/프로토스)→이름 순으로 추가 정렬한다.
+  {
+    const _freeRoleRaceOrder = { T: 0, Z: 1, P: 2 };
+    roledFree.sort((a,b) => {
+      const rr = _b2RoleRank(a) - _b2RoleRank(b);
+      if (rr !== 0) return rr;
+      const ta = TIERS.indexOf(a.tier||''), tb = TIERS.indexOf(b.tier||'');
+      const ta2 = ta>=0?ta:99, tb2 = tb>=0?tb:99;
+      if (ta2 !== tb2) return ta2-tb2;
+      const rca = (a.race in _freeRoleRaceOrder) ? _freeRoleRaceOrder[a.race] : 99;
+      const rcb = (b.race in _freeRoleRaceOrder) ? _freeRoleRaceOrder[b.race] : 99;
+      if (rca !== rcb) return rca-rcb;
+      return String(a.name||'').localeCompare(String(b.name||''), 'ko', {sensitivity:'base'});
+    });
+  }
   const tieredFree  = freeMembers.filter(p => !_b2HasRole(p));
 
   const tierGroups = {};
@@ -366,7 +410,7 @@ function _b2FreeView() {
       _statHtml += `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-bottom:20px">${roledFree.map(p => _b2LineupCard3(p, defCol)).join('')}</div>`;
     }
     orderedTierKeys.forEach((tier, tIdx) => {
-      const group = tierGroups[tier].slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'','ko',{sensitivity:'base'}));
+      const group = _b2SortTierGroupByRace(tierGroups[tier]);
       const tCol = getTierBtnColor(tier);
       _statHtml += `<div style="display:flex;align-items:center;gap:8px;margin:${tIdx===0&&!roledFree.length?'0':'20px'} 0 10px;padding-bottom:6px;border-bottom:2px solid ${tCol}33">
         <span style="font-size:var(--fs-md);font-weight:950;color:${tCol};letter-spacing:-.01em">${tier}</span>
@@ -376,7 +420,7 @@ function _b2FreeView() {
     });
     h += _statHtml;
   } else if (_fvMode === 'table') {
-    const _allFree = roledFree.concat(orderedTierKeys.flatMap(t => tierGroups[t].slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'','ko',{sensitivity:'base'}))));
+    const _allFree = roledFree.concat(orderedTierKeys.flatMap(t => _b2SortTierGroupByRace(tierGroups[t])));
     h += _b2LineupTable(_allFree, defCol, '', '', false, true);
   } else {
     const _frowPanelBg = _fvIsDark
@@ -390,8 +434,7 @@ function _b2FreeView() {
       h += _frow(_fl(p.role||'', true), _b2NameTag(p, defCol, true));
     });
     orderedTierKeys.forEach(tier => {
-      const group = tierGroups[tier];
-      group.sort((a,b) => (a.name||'').localeCompare(b.name||'', 'ko', {sensitivity:'base'}));
+      const group = _b2SortTierGroupByRace(tierGroups[tier]);
       const col = getTierBtnColor(tier);
       h += _frow(_fl(tier, false), `<div style="display:flex;flex-wrap:wrap;gap:5px;padding:2px 0">${group.map(p => _b2NameTag(p, col, false)).join('')}</div>`);
     });

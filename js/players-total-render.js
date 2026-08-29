@@ -2,6 +2,12 @@
    선수(전체) - 메인 렌더러 rTotal (players-streamer-views.js 에서 분리, 2026-07-30)
    ══════════════════════════════════════════════════════════════ */
 
+// (신규기능) 같은 티어 안에서 테란→저그→프로토스 순으로 배치하기 위한 정렬값
+function _raceSortVal(race) {
+  const order = { T: 0, Z: 1, P: 2 };
+  return (race in order) ? order[race] : 99;
+}
+
 /* (2026-08-21) 카드형/상세형/심플형 뷰가 추가될 때마다 "아이콘 주입 →
    검색 필터 재적용 → 검색창 포커스" 6줄을 매번 그대로 복붙해왔던 걸
    공통 헬퍼로 통합. 리스트(table) 뷰는 구조가 완전히 달라 그대로 둔다. */
@@ -405,7 +411,7 @@ function rTotal(C,T){
       </div>
     </td></tr>`;
     // 스트리머 탭: 항상 직책→티어→포인트 순 (현황판 수동 순서 무시)
-    const sorted = [...up].sort((a,b)=>getRoleOrder(a.role,a)-getRoleOrder(b.role,b)||TIERS.indexOf(a.tier)-TIERS.indexOf(b.tier)||((b.points||0)-(a.points||0)));
+    const sorted = [...up].sort((a,b)=>getRoleOrder(a.role,a)-getRoleOrder(b.role,b)||TIERS.indexOf(a.tier)-TIERS.indexOf(b.tier)||_raceSortVal(a.race)-_raceSortVal(b.race)||((Number(b.elo)||1200)-(Number(a.elo)||1200))||((b.points||0)-(a.points||0)));
     // 직책자와 일반 선수 분리
     const _rolePl = sorted.filter(p=>p.role&&roleIsMain(p.role));
     const _normalPl = sorted.filter(p=>!p.role||!roleIsMain(p.role));

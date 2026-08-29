@@ -241,12 +241,35 @@ function _b2LineupCard(p, col, big, iconUrl) {
 function _b2LineupMembers(univName) {
   const members = players.filter(p => String(p?.univ||'').trim() === String(univName||'').trim() && !p.hidden && !p.retired && !p.hideFromBoard);
   const roleMembers = members.filter(p => _b2HasRole(p));
-  roleMembers.sort((a,b) => _b2RoleRank(a) - _b2RoleRank(b));
+  // (버그픽스) 같은 직책(예: 코치가 여러 명)일 때 티어 순으로 정렬되지 않던 문제 —
+  // 직책이 같으면 티어→종족(테란/저그/프로토스)→ELO 순으로 추가 정렬한다.
+  {
+    const _roleRaceOrder = { T: 0, Z: 1, P: 2 };
+    roleMembers.sort((a,b) => {
+      const rr = _b2RoleRank(a) - _b2RoleRank(b);
+      if (rr !== 0) return rr;
+      const ta = TIERS.indexOf(a.tier||''), tb = TIERS.indexOf(b.tier||'');
+      const ta2 = ta>=0?ta:99, tb2 = tb>=0?tb:99;
+      if (ta2 !== tb2) return ta2-tb2;
+      const rca = (a.race in _roleRaceOrder) ? _roleRaceOrder[a.race] : 99;
+      const rcb = (b.race in _roleRaceOrder) ? _roleRaceOrder[b.race] : 99;
+      if (rca !== rcb) return rca-rcb;
+      return (Number(b.elo)||1200) - (Number(a.elo)||1200);
+    });
+  }
   const rosterMembers = members.filter(p => !_b2HasRole(p));
+  const _raceOrder = { T: 0, Z: 1, P: 2 };
   rosterMembers.sort((a,b) => {
     const ta = TIERS.indexOf(a.tier||''), tb = TIERS.indexOf(b.tier||'');
-    const ra = ta>=0?ta:99, rb = tb>=0?tb:99;
-    if (ra!==rb) return ra-rb;
+    const ra2 = ta>=0?ta:99, rb2 = tb>=0?tb:99;
+    if (ra2!==rb2) return ra2-rb2;
+    // (신규기능) 같은 티어 안에서는 테란→저그→프로토스 순으로 배치
+    const rca = (a.race in _raceOrder) ? _raceOrder[a.race] : 99;
+    const rcb = (b.race in _raceOrder) ? _raceOrder[b.race] : 99;
+    if (rca!==rcb) return rca-rcb;
+    // (요청사항) 같은 티어·같은 종족이면 이름순 대신 ELO 높은 순으로 배치
+    const ea = Number(a.elo) || 1200, eb = Number(b.elo) || 1200;
+    if (ea!==eb) return eb-ea;
     return (a.name||'').localeCompare(b.name||'', 'ko', {sensitivity:'base'});
   });
   return { members, roleMembers, rosterMembers };

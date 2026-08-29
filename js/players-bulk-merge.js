@@ -242,6 +242,9 @@ function mergePlayers(fromName, toName, opt){
     }
     if(tn.thirdPlace) _repMatch(tn.thirdPlace);
     if(Array.isArray(tn.gjMatches)) _repList(tn.gjMatches, s => { if(!s) return; if(s.a===fromName) s.a=toName; if(s.b===fromName) s.b=toName; _repList(s.games, g => { if(!g) return; if(g.winner===fromName) g.winner=toName; }); });
+    // (버그픽스) 프로리그 대회 "🎮 일반" 탭 기록(normalMatches)도 병합 대상에 포함
+    // (참고: _games[] 안에는 승자가 'A'/'B'로만 저장되고 실제 이름은 최상위 a/b이므로 별도 치환 불필요)
+    if(Array.isArray(tn.normalMatches)) _repList(tn.normalMatches, m => { if(!m) return; if(m.a===fromName) m.a=toName; if(m.b===fromName) m.b=toName; });
   };
   _repList(proTourneys||[], _repTourney);
   _repList(tourneys||[], _repTourney);
